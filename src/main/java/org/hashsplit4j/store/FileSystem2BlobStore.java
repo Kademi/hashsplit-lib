@@ -43,7 +43,7 @@ public class FileSystem2BlobStore implements BlobStore, PushingBlobStore, Receiv
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(FileSystem2BlobStore.class);
     private static final String TMP_SUFFIX = ".tmp";
 
-    private final File root;
+    protected final File root;
     private final EventManager eventManager;
     private final BlockingQueue<BlobImpl> queue = new ArrayBlockingQueue<>(1000);
     private ReceivingBlobStore receivingBlobStore;
@@ -75,7 +75,7 @@ public class FileSystem2BlobStore implements BlobStore, PushingBlobStore, Receiv
     }
 
     public void setBlob(String hash, byte[] bytes, boolean enableEvent) {
-        File blob = FileSystem2Utils.toFile(root, hash);
+        File blob = toFile(hash);
         if (bytes.length > 0 ? blob.length() >= bytes.length : blob.exists()) { // a shorter file is left by an interrupted non-atomic write, so rewrite it
             log.trace("FileSystemBlobStore: setBlob: file exists: {}", blob.getAbsolutePath());
             return; // already exists, so dont overwrite
@@ -110,7 +110,7 @@ public class FileSystem2BlobStore implements BlobStore, PushingBlobStore, Receiv
 
     @Override
     public byte[] getBlob(String hash) {
-        File blob = FileSystem2Utils.toFile(root, hash);
+        File blob = toFile(hash);
         try {
             // no exists() check first: on network storage it is an extra round trip on every read
             byte[] arr = Files.readAllBytes(blob.toPath());
@@ -125,8 +125,12 @@ public class FileSystem2BlobStore implements BlobStore, PushingBlobStore, Receiv
 
     @Override
     public boolean hasBlob(String hash) {
-        File blob = FileSystem2Utils.toFile(root, hash);
+        File blob = toFile(hash);
         return blob.exists();
+    }
+
+    protected File toFile(String hash) {
+        return FileSystem2Utils.toFile(root, hash);
     }
 
     @Override
